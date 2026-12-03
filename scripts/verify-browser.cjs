@@ -203,6 +203,34 @@ const out = process.env.VERIFY_OUTPUT || '/tmp/launchpad-verification';
       .inputValue();
     assert(!link.includes('Cloud'));
     assert(link.includes('#loop='));
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+      origin: new URL(link).origin,
+    });
+    const copy = page.getByRole('button', { name: '링크 복사', exact: true });
+    const copyStatus = page.getByRole('region', { name: '루프 도구' })
+      .getByRole('status');
+    await copy.tap();
+    await copyStatus.filter({ hasText: '링크를 복사했어요.' }).waitFor();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    assert.equal(copied, link);
+    check('share button writes the displayed URL to clipboard');
+
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () =>
+        Promise.reject(new DOMException('Denied in test', 'NotAllowedError'));
+    });
+    await copy.tap();
+    await copyStatus.filter({ hasText: '직접 복사하세요.' }).waitFor();
+    const shareInput = page.getByLabel('공유 링크', { exact: true });
+    assert.equal(await shareInput.inputValue(), link);
+    assert.equal(await shareInput.getAttribute('readonly'), '');
+    await shareInput.focus();
+    const selected = await shareInput.evaluate(input =>
+      input.value.slice(input.selectionStart, input.selectionEnd),
+    );
+    assert.equal(selected, link);
+    check('clipboard denial preserves manual copy of the full link');
+
     const fresh = await browser.newContext({
       viewport: { width: 360, height: 800 },
       isMobile: true,
@@ -211,7 +239,7 @@ const out = process.env.VERIFY_OUTPUT || '/tmp/launchpad-verification';
     });
     const shared = await fresh.newPage();
     watch(shared);
-    await shared.goto(link);
+    await shared.goto(copied);
     await ready(shared);
     await shared
       .getByRole('button', { name: '공유 루프 열기', exact: true })

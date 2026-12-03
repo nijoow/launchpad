@@ -26,6 +26,42 @@ import TransportControls from '../_components/TransportControls';
 import ProjectLibrary from '../_components/ProjectLibrary';
 import LoopOverview from '../_components/LoopOverview';
 
+function ShareLink({ url }: { url: string }) {
+  const [status, setStatus] = useState('');
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setStatus('링크를 복사했어요.');
+    } catch {
+      setStatus('자동으로 복사하지 못했어요. 공유 링크를 선택해 직접 복사하세요.');
+    }
+  }
+
+  return (
+    <div>
+      <label>
+        공유 링크
+        <input
+          aria-label="공유 링크"
+          readOnly
+          value={url}
+          onFocus={event => event.target.select()}
+        />
+        <span>만든 시점의 루프예요. 편집 후에는 링크를 다시 만드세요.</span>
+      </label>
+      <div className="tool-buttons">
+        <button type="button" className="save-button" onClick={() => void copy()}>
+          링크 복사
+        </button>
+      </div>
+      <p role="status" className="studio-notification">
+        {status}
+      </p>
+    </div>
+  );
+}
+
 export default function Home() {
   const [instrument, setInstrument] = useState<Instrument>('Drum');
   const sounds = soundsByInstrument[instrument];
@@ -517,7 +553,7 @@ export default function Home() {
                       }),
                   );
                   setNotification(
-                    '공유 링크를 만들었어요. 아래 링크를 복사해 전달하세요.',
+                    '공유 링크를 만들었어요. 아래 복사 버튼을 눌러 전달하세요.',
                   );
                 } catch (error) {
                   setNotification(
@@ -538,20 +574,7 @@ export default function Home() {
               담으며 업로드하지 않아요. 링크를 가진 사람은 루프를 열 수 있어요.
             </p>
           </details>
-          {shareUrl && (
-            <label>
-              공유 링크
-              <input
-                aria-label="공유 링크"
-                readOnly
-                value={shareUrl}
-                onFocus={e => e.target.select()}
-              />
-              <span>
-                만든 시점의 루프예요. 편집 후에는 링크를 다시 만드세요.
-              </span>
-            </label>
-          )}
+          {shareUrl && <ShareLink key={shareUrl} url={shareUrl} />}
           <LoopEditor
             sounds={sounds}
             instrument={instrument}
